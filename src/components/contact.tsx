@@ -5,7 +5,7 @@ const contactLinks = [
   { label: "GitHub", href: "https://github.com/rohannY", icon: "github" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/rohanny/", icon: "linkedin" },
   { label: "Twitter", href: "https://x.com/rohannny", icon: "twitter" },
-  { label: "LeetCode", href: "https://leetcode.com/rohannny/", icon: "leetcode" },
+  { label: "LeetCode", href: "https://leetcode.com/u/rohanny_/", icon: "leetcode" },
   { label: "Resume", href: "https://drive.google.com/file/d/1GMy1M6Nv4_Ehk2rexyRVC2ycHf3D7eHS/view?usp=sharing", icon: "resume" },
 ];
 
