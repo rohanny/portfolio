@@ -313,7 +313,7 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
 #contact li a { min-height: 38px; }
 @media (max-width: 639px) {
   #root > header, #home { padding-inline: clamp(16px, 5vw, 28px); }
-  #root > header button, #root > header a, #home footer a, #lets-talk button,
+  #root > header button, #root > header a, #home footer a,
   #home > article.reading button { min-height: 44px; min-width: 44px; }
   header a, #home footer a { display: inline-flex; align-items: center; }
   header button { margin-right: -8px; }
@@ -334,7 +334,7 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   .work-row > span:nth-child(2) > span:nth-child(2), #experience article > p:last-child { font-size: 15px; }
   #contact ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   #contact li a { width: 100%; min-height: 46px; padding-inline: 16px; }
-  #lets-talk > div { padding: 26px 16px 14px; gap: 10px; }
+  #lets-talk > div { padding: 26px 16px; gap: 10px; }
   #home footer { align-items: center; margin-top: 26px; padding-top: 12px; }
   #home { padding-bottom: max(20px, env(safe-area-inset-bottom)); overflow-wrap: break-word; }
   #github .grid > span { white-space: nowrap; }
@@ -375,8 +375,8 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   .work-row.entered .work-icon svg { animation: roll-in 1s var(--ease-out) backwards; }
   #github.entered [role="img"] > div { animation: unfold .85s var(--ease-out) backwards; }
   button, a { touch-action: manipulation; }
-  .work-row, #contact a, #lets-talk button { transition: transform .18s var(--ease-out), background-color .2s; }
-  .actions a:active, #contact a:active, #lets-talk :is(a,button):active, .work-row:active { transform: scale(.965); }
+  .work-row, #contact a { transition: transform .18s var(--ease-out), background-color .2s; }
+  .actions a:active, #contact a:active, #lets-talk a:active, .work-row:active { transform: scale(.965); }
   .work-row:active .work-icon { transform: rotate(-9deg); }
   @supports (animation-timeline: scroll()) {
     body::before {
@@ -473,7 +473,7 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.singularity:active { cursor: grabbing; }
+.gravity .singularity:active { cursor: grabbing; }
 .singularity > * {
   position: absolute;
   pointer-events: none;
@@ -481,13 +481,22 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   top: 50%;
   transform: translate(-50%, -50%);
 }
-.gravity { --plasma: #486be3; --crest: #254bbd; }
-.dark .gravity { --plasma: #819dff; --crest: #e0efff; }
-.singularity svg { width: 500%; max-width: none; }
+.singularity .accretion-disk { width: 470%; max-width: none; }
+.accretion-disk image { filter: hue-rotate(245deg) saturate(1.2); }
 @media (prefers-reduced-motion: no-preference) {
-  .orbit-dust { animation: plasma 24s linear infinite; }
+  .plasma-streams {
+    stroke: #e2c6ff;
+    stroke-width: 12;
+    stroke-dasharray: 5 12 2 25 8 9 3 36;
+    opacity: .62;
+    filter: blur(6px);
+    mix-blend-mode: screen;
+  }
+  .plasma-streams path { animation: plasma 9s linear infinite; }
+  .plasma-streams path:nth-child(2) { animation-duration: 14s; }
+  .plasma-streams path:nth-child(3) { animation-duration: 6s; }
 }
-@keyframes plasma { to { stroke-dashoffset: 100; } }
+@keyframes plasma { to { stroke-dashoffset: -100; } }
 ::highlight(gravity) { color: transparent; }
 .singularity .letters { width: 430%; max-width: none; }
 .gravity[data-moving="true"] .singularity {

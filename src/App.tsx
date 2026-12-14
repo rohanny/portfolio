@@ -168,7 +168,21 @@ export default function App() {
             <Contact />
             <OffTheClock />
             <LetsTalk />
-            <footer className="mt-10 flex justify-between border-t pt-6 text-sm text-muted-foreground"><span>© {new Date().getFullYear()} Rohan Yadav</span><a href="#top">Back to top ↑</a></footer>
+            <footer className="mt-10 flex justify-between border-t pt-6 text-sm text-muted-foreground">
+              <span>© {new Date().getFullYear()} Rohan Yadav</span>
+              <a
+                href="#top"
+                className="group inline-flex items-center gap-1 transition-colors"
+                onClick={event => {
+                  event.preventDefault();
+                  document.querySelector<HTMLAnchorElement>("header a[href='#top']")?.focus({ preventScroll: true });
+                  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+                }}
+              >
+                Back to top
+                <span aria-hidden="true" className="transition-transform motion-safe:group-hover:-translate-y-1">↑</span>
+              </a>
+            </footer>
           </>
         )}
       </main>
