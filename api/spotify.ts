@@ -4,14 +4,26 @@ let accessToken = "";
 let expires = 0;
 let retryAfter = 0;
 
-async function spotify(url: string, options: RequestInit) {
+type Track = {
+  name: string;
+  type: string;
+  is_local: boolean;
+  artists: { name: string }[];
+  album?: { name: string; images: { url: string }[] };
+  external_urls: { spotify?: string };
+};
+type Token = { access_token: string; expires_in: number };
+type Playback = { is_playing: boolean; item: Track | null };
+type History = { items: { track: Track }[] };
+
+async function spotify<T>(url: string, options: RequestInit): Promise<T | null> {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(5000) });
   if (response.status === 429) {
     retryAfter = Date.now() + 1000 * (Number(response.headers.get("retry-after")) || 60);
   }
   if (response.status === 401) expires = 0;
   if (!response.ok) throw new Error(`Spotify returned ${response.status}`);
-  return response.status === 204 ? null : response.json();
+  return response.status === 204 ? null : await response.json() as T;
 }
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
@@ -25,7 +37,7 @@ export async function serveSpotify(req: IncomingMessage, res: ServerResponse, en
   if (Date.now() < retryAfter) return res.writeHead(429).end();
   try {
     if (Date.now() >= expires) {
-      const token = await spotify("https://accounts.spotify.com/api/token", {
+      const token = await spotify<Token>("https://accounts.spotify.com/api/token", {
         method: "POST",
         body: new URLSearchParams({
           grant_type: "refresh_token",
@@ -33,20 +45,22 @@ export async function serveSpotify(req: IncomingMessage, res: ServerResponse, en
           refresh_token: SPOTIFY_REFRESH_TOKEN,
         }),
       });
+      if (!token?.access_token || !token.expires_in) return res.writeHead(502).end();
       accessToken = token.access_token;
       expires = Date.now() + (token.expires_in - 60) * 1000;
     }
-    const player = (path: string) => spotify("https://api.spotify.com/v1/me/player/" + path, {
+    const player = <T>(path: string) => spotify<T>("https://api.spotify.com/v1/me/player/" + path, {
       headers: { Authorization: "Bearer " + accessToken },
     });
-    const current = await player("currently-playing");
-    const playing = Boolean(current?.is_playing && current.item?.type === "track" && !current.item.is_local);
-    const track = playing ? current.item : (await player("recently-played?limit=1"))?.items?.[0]?.track;
+    const current = await player<Playback>("currently-playing");
+    const live = current?.is_playing && current.item?.type === "track" && !current.item.is_local
+      ? current.item : null;
+    const track = live ?? (await player<History>("recently-played?limit=1"))?.items?.[0]?.track;
     res.setHeader("Cache-Control", "public, max-age=10, s-maxage=25");
     if (!track?.external_urls?.spotify) return res.writeHead(204).end();
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({
-      playing, name: track.name, artist: track.artists.map((a: { name: string }) => a.name).join(", "),
+      playing: Boolean(live), name: track.name, artist: track.artists.map(a => a.name).join(", "),
       album: track.album?.name, image: track.album?.images?.[0]?.url, url: track.external_urls.spotify,
     }));
   } catch {
