@@ -39,15 +39,30 @@ export default function App() {
   const activeProject = /^#projects[/](kronos|uldraw|feedback)$/.exec(hash)?.[1];
   const activeExperience = hash === "#experience/softlink";
 
+  const [hasNavigated, setHasNavigated] = useState(false);
+
   useEffect(() => {
-    const syncRoute = () => setHash(window.location.hash);
-    window.addEventListener("hashchange", syncRoute);
-    return () => window.removeEventListener("hashchange", syncRoute);
+    // Mount the destination before the browser restores its scroll position.
+    const syncRoute = () => flushSync(() => {
+      setHasNavigated(true);
+      setHash(window.location.hash);
+    });
+    window.addEventListener("popstate", syncRoute);
+    return () => window.removeEventListener("popstate", syncRoute);
   }, []);
 
   function navigate(destination: string) {
-    window.location.hash = destination;
-    setHash(destination);
+    history.pushState({ fromPortfolio: destination !== "#top" }, "", destination);
+    flushSync(() => {
+      setHasNavigated(true);
+      setHash(destination);
+    });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function backToPortfolio() {
+    if (history.state?.fromPortfolio) history.back();
+    else navigate("#top");
   }
 
   useEffect(() => {
@@ -55,45 +70,38 @@ export default function App() {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add("entered");
+        if (!hasNavigated || entry.boundingClientRect.top >= innerHeight - 24) {
+          entry.target.classList.add("entered");
+        }
         observer.unobserve(entry.target);
       }
     }, { rootMargin: "0px 0px 24px" });
     document.querySelectorAll("main > section.scroll-mt-16, .work-row").forEach(node => observer.observe(node));
     return () => observer.disconnect();
-  }, [activeProject, activeExperience]);
+  }, [activeProject, activeExperience, hasNavigated]);
 
   const transitionView = (
     { x, y }: { x: number; y: number },
     update: () => void,
-    type: "theme" | "page" = "theme",
   ) => {
     const root = document.documentElement;
-    if (type === "theme") {
-      root.style.setProperty("--theme-switch-x", `${x}px`);
-      root.style.setProperty("--theme-switch-y", `${y}px`);
-    }
-    const pageContent = type === "page" ? document.getElementById("home") : null;
-    if (pageContent) {
-      root.dataset.viewTransitionType = "page";
-      pageContent.style.viewTransitionName = "page-content";
-    }
-    const clearPageTransition = () => {
-      delete root.dataset.viewTransitionType;
-      pageContent?.style.removeProperty("view-transition-name");
-    };
-
-    const transitionDocument = document as Document & {
-      startViewTransition?: (update: () => void) => { finished: Promise<void> };
-    };
-
-    if (transitionDocument.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const transition = transitionDocument.startViewTransition(() => flushSync(update));
-      if (pageContent) void transition.finished.then(clearPageTransition, clearPageTransition);
-    } else {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       update();
-      if (pageContent) clearPageTransition();
+      return;
     }
+
+    root.dataset.viewTransitionType = "theme";
+    root.style.setProperty("--theme-switch-x", `${x}px`);
+    root.style.setProperty("--theme-switch-y", `${y}px`);
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty("--theme-radius", radius + "px");
+
+    const transition = document.startViewTransition(() => flushSync(update));
+    const clear = () => {
+      if (document.activeViewTransition && document.activeViewTransition !== transition) return;
+      delete root.dataset.viewTransitionType;
+    };
+    void transition.finished.then(clear, clear);
   };
 
   const toggleThemeFrom = ({ x, y }: { x: number; y: number }) => {
@@ -116,7 +124,7 @@ export default function App() {
   return (
     <>
       <header className="relative mx-auto flex h-16 w-full max-w-[720px] items-center justify-between px-4 after:pointer-events-none after:absolute after:bottom-0 after:left-1/2 after:z-[1] after:w-screen after:-translate-x-1/2 after:border-b after:border-dashed after:border-border after:content-['']">
-        <a href="#home" aria-label="Rohan, home" className="cursor-pointer font-logo text-base font-medium tracking-wide text-foreground">
+        <a href="#top" aria-label="Rohan, home" className="cursor-pointer font-logo text-base font-medium tracking-wide text-foreground">
           rohan<span className="text-[var(--ink)]">.</span>
         </a>
         <MumbaiTime />
@@ -133,48 +141,28 @@ export default function App() {
           className="size-8 text-muted-foreground hover:text-foreground"
         >
           {isDarkMode ? (
-            <Sun className="animate-[theme-icon-spin_420ms_cubic-bezier(0.2,0.7,0.3,1)_both] motion-reduce:animate-none" />
+            <Sun />
           ) : (
-            <Moon className="animate-[theme-icon-spin_420ms_cubic-bezier(0.2,0.7,0.3,1)_both] motion-reduce:animate-none" />
+            <Moon />
           )}
         </Button>
       </header>
       {!activeProject && !activeExperience && <SectionRail />}
-      <main id="home" className="mx-auto min-h-[calc(100svh-3rem)] w-full max-w-[720px] px-4 pb-8 pt-2">
+      <main id="home" data-returned={hasNavigated && !activeProject && !activeExperience} className="mx-auto min-h-[calc(100svh-3rem)] w-full max-w-[720px] px-4 pb-8 pt-2">
         {activeProject ? (
           <ProjectDetail
             projectId={activeProject}
-            onBack={(origin) => {
-              transitionView(origin, () => {
-                navigate("#home");
-                window.scrollTo(0, 0);
-              }, "page");
-            }}
+            onBack={backToPortfolio}
           />
         ) : activeExperience ? (
           <ExperienceDetail
-            onBack={(origin) => {
-              transitionView(origin, () => {
-                navigate("#home");
-                window.scrollTo(0, 0);
-              }, "page");
-            }}
+            onBack={backToPortfolio}
           />
         ) : (
           <>
             <ProfileIntro />
-            <Experience onSelect={(origin) => {
-              transitionView(origin, () => {
-                navigate("#experience/softlink");
-                window.scrollTo(0, 0);
-              }, "page");
-            }} />
-            <Projects onSelect={(projectId, origin) => {
-              transitionView(origin, () => {
-                navigate("#projects/" + projectId);
-                window.scrollTo(0, 0);
-              }, "page");
-            }} />
+            <Experience onSelect={() => navigate("#experience/softlink")} />
+            <Projects onSelect={projectId => navigate("#projects/" + projectId)} />
             <GithubActivity />
             <TechStack />
             <Contact />

@@ -100,76 +100,24 @@
   color-scheme: dark;
 }
 
+::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+  mix-blend-mode: normal;
 }
 
-:root:not([data-view-transition-type="page"])::view-transition-new(root) {
-  animation: theme-reveal 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes theme-icon-spin {
-  from {
-    opacity: 0;
-    transform: rotate(-120deg) scale(0.7);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(0) scale(1);
-  }
+:root[data-view-transition-type="theme"]::view-transition-new(root) {
+  animation: theme-reveal 850ms cubic-bezier(.24,.48,.32,1) both;
 }
 
 @keyframes theme-reveal {
-  from {
-    clip-path: circle(0 at var(--theme-switch-x, 50vw) var(--theme-switch-y, 50vh));
-  }
-  to {
-    clip-path: circle(150vmax at var(--theme-switch-x, 50vw) var(--theme-switch-y, 50vh));
-  }
+  from { clip-path: circle(0 at var(--theme-switch-x) var(--theme-switch-y)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-switch-x) var(--theme-switch-y)); }
 }
 
-:root[data-view-transition-type="page"]::view-transition-old(page-content) {
-  animation: page-transition-exit 180ms cubic-bezier(0.4, 0, 1, 1) both;
-}
+:root[data-view-transition-type="theme"] * { transition: none !important; }
 
-:root[data-view-transition-type="page"]::view-transition-new(page-content) {
-  animation: page-transition-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 180ms;
-}
-
-@keyframes page-transition-exit {
-  to {
-
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes page-transition-enter {
-  from {
-
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-view-transition-type="page"])::view-transition-new(root) {
-    animation-duration: 1ms;
-  }
-
-  :root[data-view-transition-type="page"]::view-transition-old(page-content),
-  :root[data-view-transition-type="page"]::view-transition-new(page-content) {
-    animation-duration: 1ms;
-    animation-delay: 0ms;
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -291,7 +239,6 @@ body {
 }
 
 .dark body {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper-noise-dark'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paper-noise-dark)' opacity='.04'/%3E%3C/svg%3E");
   background-blend-mode: screen;
 }
 
@@ -310,20 +257,6 @@ body {
   --border: #383b35;
   --ink: #ffab81;
   --sun: #ff9964;
-}
-.vista {
-  position: absolute;
-  z-index: -1;
-  right: 0;
-  top: 18px;
-  width: 37%;
-  color: var(--muted-foreground);
-}
-.landscape {
-  width: 100%;
-  mask-image: linear-gradient(90deg, transparent, black 30% 82%, transparent),
-    linear-gradient(black 68%, transparent 98%);
-  mask-composite: intersect;
 }
 #about img { transition: transform .3s; }
 #about img:hover { transform: rotate(-4deg) scale(1.05); }
@@ -379,23 +312,13 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
 #lets-talk h2 { font-size: 36px; line-height: 1.2; }
 #contact li a { min-height: 38px; }
 @media (max-width: 639px) {
-  header, #home { padding-inline: clamp(16px, 5vw, 28px); }
-  header button, header a, #home footer a, #lets-talk button,
-  #home > article button { min-height: 44px; min-width: 44px; }
+  #root > header, #home { padding-inline: clamp(16px, 5vw, 28px); }
+  #root > header button, #root > header a, #home footer a, #lets-talk button,
+  #home > article.reading button { min-height: 44px; min-width: 44px; }
   header a, #home footer a { display: inline-flex; align-items: center; }
   header button { margin-right: -8px; }
   #about { padding-top: 14px; }
-  .vista {
-    position: relative;
-    top: auto;
-    width: 100%;
-    height: clamp(92px, 27vw, 130px);
-    overflow: hidden;
-    margin-bottom: 14px;
-    mask-image: linear-gradient(black 76%, transparent);
-  }
-  .landscape { position: absolute; top: -8%; height: 115%; mask-image: linear-gradient(90deg, transparent 12%, black 30% 65%, transparent 88%), linear-gradient(black 68%, transparent 98%); }
-  #about h1 { font-size: clamp(34px, 9.7vw, 44px); }
+
   #about > p { margin-top: 18px; line-height: 1.65; text-wrap: pretty; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
   .actions a { padding: 0 4px; gap: 6px; min-height: 46px; }
@@ -420,7 +343,6 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   #github [role="img"] span { border-radius: 1px; }
 }
 @media (min-width: 470px) and (max-width: 639px) {
-  .landscape { width: 420px; left: calc(50% - 210px); }
   #contact ul { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -428,50 +350,30 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
 }
 
 @keyframes lift-in {
-  from { opacity: 0; transform: translateY(16px); }
-}
-@keyframes dawn {
-  from { transform: translateY(55px); opacity: .2; }
-  70% { transform: translateY(-2px); }
-  to { transform: translateY(0); }
-}
-@keyframes draw-ridge {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes glide {
-  from { opacity: 0; transform: translate(-30px, 12px); }
-  45% { opacity: 1; }
-  to { transform: translate(0); }
+  from { opacity: 0; transform: translateY(7px); }
 }
 @keyframes grow {
   from { transform: scaleX(0); }
 }
 @keyframes unfold {
-  from { opacity: 0; transform: translateY(7px) scaleY(.6); }
+  from { opacity: 0; transform: translateY(3px) scaleY(.9); }
 }
 @keyframes roll-in {
-  from { transform: rotate(-24deg) scale(.6); }
-  65% { transform: rotate(6deg) scale(1.06); }
+  from { transform: rotate(-7deg) scale(.94); }
+
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root { --ease-out: cubic-bezier(.2,.8,.2,1); }
-  .landscape circle { animation: dawn 1.45s var(--ease-out) both; }
-  .landscape path:first-of-type { animation: glide 2.2s .25s var(--ease-out) backwards; }
-  .landscape path[pathLength] {
-    stroke-dasharray: 1;
-    animation: draw-ridge 1.2s var(--ease-out) backwards;
-  }
-  #about > :not(.vista), .work-row.entered,
-  main > section.entered:not(#projects, #about) { animation: lift-in .56s var(--ease-out) backwards; }
+  :root { --ease-out: cubic-bezier(.28,.5,.28,1); }
+  #about > :not(.gravity), .work-row.entered,
+  main > section.entered:not(#projects, #about) { animation: lift-in .95s var(--ease-out) backwards; }
   #about > p { animation-delay: 90ms; }
   #about .actions { animation-delay: 170ms; }
   .entered > div:first-child > .h-px {
     transform-origin: left;
-    animation: grow .8s var(--ease-out) backwards;
+    animation: grow 1.25s var(--ease-out) backwards;
   }
-  .work-row.entered .work-icon svg { animation: roll-in .6s var(--ease-out) backwards; }
-  #github.entered [role="img"] > div { animation: unfold .38s var(--ease-out) backwards; }
+  .work-row.entered .work-icon svg { animation: roll-in 1s var(--ease-out) backwards; }
+  #github.entered [role="img"] > div { animation: unfold .85s var(--ease-out) backwards; }
   button, a { touch-action: manipulation; }
   .work-row, #contact a, #lets-talk button { transition: transform .18s var(--ease-out), background-color .2s; }
   .actions a:active, #contact a:active, #lets-talk :is(a,button):active, .work-row:active { transform: scale(.965); }
@@ -506,7 +408,91 @@ main > section.scroll-mt-16 h2.font-logo { letter-spacing: .015em; }
   .reading article p.font-mono { line-height: 1.6; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reading > div > section { animation: lift-in .4s var(--ease-out) backwards; }
-  .reading > div > section:nth-child(2) { animation-delay: .08s; }
-  .reading > div > section:nth-child(3) { animation-delay: .16s; }
+  .reading, #home[data-returned="true"] {
+    animation: settle-in 460ms cubic-bezier(.22,.61,.36,1) backwards;
+  }
+  #home[data-returned="true"] #about > :not(.gravity) { animation: none; }
 }
+@keyframes settle-in {
+  from { opacity: .72; translate: 0 6px; }
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 42%);
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+}
+.profile-identity {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: clamp(8px, 2vw, 16px);
+}
+.profile-identity > :first-child {
+  grid-row: span 2;
+  width: clamp(40px, 13vw, 80px);
+  height: auto;
+  aspect-ratio: 1;
+}
+#about .profile-identity h1 {
+  font-size: clamp(24px, 7.4vw, 48px);
+  white-space: nowrap;
+  align-self: end;
+}
+.profile-identity p {
+  align-self: start;
+  font-size: clamp(12px, 3.3vw, 14px);
+  white-space: nowrap;
+}
+.gravity {
+  grid-area: 1 / 2 / 3 / 3;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2.5;
+  width: 100%;
+}
+.gravity .singularity { --diameter: 20cqw; }
+.singularity::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max(44px, 100%);
+  height: max(44px, 100%);
+}
+.singularity {
+  position: relative;
+  width: var(--diameter);
+  height: var(--diameter);
+  cursor: grab;
+  touch-action: none;
+  border-radius: 50%;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.singularity:active { cursor: grabbing; }
+.singularity > * {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.gravity { --plasma: #486be3; --crest: #254bbd; }
+.dark .gravity { --plasma: #819dff; --crest: #e0efff; }
+.singularity svg { width: 500%; max-width: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-dust { animation: plasma 24s linear infinite; }
+}
+@keyframes plasma { to { stroke-dashoffset: 100; } }
+::highlight(gravity) { color: transparent; }
+.singularity .letters { width: 430%; max-width: none; }
+.gravity[data-moving="true"] .singularity {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+}
+#about:has(.gravity[data-moving="true"]) { z-index: 30; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import snapshot from "@/data/github-contributions.json";
 
 type Contribution = { date: string; count: number; level: number };
@@ -7,11 +7,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEVELS = [0, 1, 2, 3, 4];
 const LEVEL_CLASSES = [
-  "bg-[#e4e4e7] dark:bg-[#161b22]",
-  "bg-[#9be9a8] dark:bg-[#0e4429]",
-  "bg-[#40c463] dark:bg-[#006d32]",
-  "bg-[#30a14e] dark:bg-[#26a641]",
-  "bg-[#216e39] dark:bg-[#39d353]",
+  "bg-[#e8e5dd] dark:bg-[#34332f]",
+  "bg-[#f6c6a6] dark:bg-[#70402f]",
+  "bg-[#ed9565] dark:bg-[#ac5634]",
+  "bg-[#ce6034] dark:bg-[#e77d4d]",
+  "bg-[#923919] dark:bg-[#ffb786]",
 ];
 const snapshotDays = snapshot as Contribution[];
 
@@ -19,7 +19,7 @@ function utcDate(date: Date) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
-export function GithubActivity() {
+export const GithubActivity = memo(function GithubActivity() {
   const [contributions, setContributions] = useState(snapshotDays);
   const through = contributions.at(-1)!.date;
 
@@ -151,7 +151,7 @@ export function GithubActivity() {
                 key={level}
                 aria-hidden="true"
                 data-level={level}
-                className={`size-2 rounded-[2px] border ${LEVEL_CLASSES[level]}`}
+                className={`size-2 rounded-[2px] ${LEVEL_CLASSES[level]}`}
               />
             ))}
             <span className="ml-1">More</span>
@@ -160,4 +160,4 @@ export function GithubActivity() {
       </div>
     </section>
   );
-}
+});
