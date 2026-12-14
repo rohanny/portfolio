@@ -14,12 +14,54 @@ import { OffTheClock } from "@/components/off-the-clock";
 import { Button } from "@/components/ui/button";
 import { Analytics } from "@vercel/analytics/react";
 
-export default function App() {
-  const [isDarkMode, setIsDarkMode] = useState(
-    () => localStorage.getItem("portfolio-theme") === "dark",
+function MumbaiTime() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 10000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <span className="ml-auto mr-3 font-mono text-xs text-muted-foreground">
+      Mumbai · {now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
+    </span>
   );
-  const [activeProject, setActiveProject] = useState<string | null>(null);
-  const [activeExperience, setActiveExperience] = useState(false);
+}
+
+export default function App() {
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("portfolio-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+  const [hash, setHash] = useState(window.location.hash);
+  const activeProject = /^#projects[/](kronos|uldraw|feedback)$/.exec(hash)?.[1];
+  const activeExperience = hash === "#experience/softlink";
+
+  useEffect(() => {
+    const syncRoute = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", syncRoute);
+    return () => window.removeEventListener("hashchange", syncRoute);
+  }, []);
+
+  function navigate(destination: string) {
+    window.location.hash = destination;
+    setHash(destination);
+  }
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("entered");
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px 24px" });
+    document.querySelectorAll("main > section.scroll-mt-16, .work-row").forEach(node => observer.observe(node));
+    return () => observer.disconnect();
+  }, [activeProject, activeExperience]);
 
   const transitionView = (
     { x, y }: { x: number; y: number },
@@ -45,7 +87,7 @@ export default function App() {
       startViewTransition?: (update: () => void) => { finished: Promise<void> };
     };
 
-    if (transitionDocument.startViewTransition) {
+    if (transitionDocument.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const transition = transitionDocument.startViewTransition(() => flushSync(update));
       if (pageContent) void transition.finished.then(clearPageTransition, clearPageTransition);
     } else {
@@ -58,22 +100,26 @@ export default function App() {
     const nextIsDarkMode = !isDarkMode;
     transitionView({ x, y }, () => {
       document.documentElement.classList.toggle("dark", nextIsDarkMode);
-      localStorage.setItem("portfolio-theme", nextIsDarkMode ? "dark" : "light");
       setIsDarkMode(nextIsDarkMode);
     });
   };
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkMode);
-    localStorage.setItem("portfolio-theme", isDarkMode ? "dark" : "light");
+    try {
+      localStorage.setItem("portfolio-theme", isDarkMode ? "dark" : "light");
+    } catch {
+      // Keep the theme in memory when storage is blocked.
+    }
   }, [isDarkMode]);
 
   return (
     <>
-      <header className="relative mx-auto flex h-12 w-full max-w-[640px] items-center justify-between px-4 after:pointer-events-none after:absolute after:bottom-0 after:left-1/2 after:z-[1] after:w-screen after:-translate-x-1/2 after:border-b after:border-dashed after:border-border after:content-['']">
+      <header className="relative mx-auto flex h-16 w-full max-w-[720px] items-center justify-between px-4 after:pointer-events-none after:absolute after:bottom-0 after:left-1/2 after:z-[1] after:w-screen after:-translate-x-1/2 after:border-b after:border-dashed after:border-border after:content-['']">
         <a href="#home" aria-label="Rohan, home" className="cursor-pointer font-logo text-base font-medium tracking-wide text-foreground">
-          rohan
+          rohan<span className="text-[var(--ink)]">.</span>
         </a>
+        <MumbaiTime />
         <Button
           type="button"
           variant="ghost"
@@ -94,13 +140,13 @@ export default function App() {
         </Button>
       </header>
       {!activeProject && !activeExperience && <SectionRail />}
-      <main id="home" className="mx-auto min-h-[calc(100svh-3rem)] w-full max-w-[640px] px-4 pb-8 pt-2">
+      <main id="home" className="mx-auto min-h-[calc(100svh-3rem)] w-full max-w-[720px] px-4 pb-8 pt-2">
         {activeProject ? (
           <ProjectDetail
             projectId={activeProject}
             onBack={(origin) => {
               transitionView(origin, () => {
-                setActiveProject(null);
+                navigate("#home");
                 window.scrollTo(0, 0);
               }, "page");
             }}
@@ -109,7 +155,7 @@ export default function App() {
           <ExperienceDetail
             onBack={(origin) => {
               transitionView(origin, () => {
-                setActiveExperience(false);
+                navigate("#home");
                 window.scrollTo(0, 0);
               }, "page");
             }}
@@ -119,21 +165,22 @@ export default function App() {
             <ProfileIntro />
             <Experience onSelect={(origin) => {
               transitionView(origin, () => {
-                setActiveExperience(true);
+                navigate("#experience/softlink");
+                window.scrollTo(0, 0);
+              }, "page");
+            }} />
+            <Projects onSelect={(projectId, origin) => {
+              transitionView(origin, () => {
+                navigate("#projects/" + projectId);
                 window.scrollTo(0, 0);
               }, "page");
             }} />
             <GithubActivity />
-            <Projects onSelect={(projectId, origin) => {
-              transitionView(origin, () => {
-                setActiveProject(projectId);
-                window.scrollTo(0, 0);
-              }, "page");
-            }} />
             <TechStack />
             <Contact />
             <OffTheClock />
             <LetsTalk />
+            <footer className="mt-10 flex justify-between border-t pt-6 text-sm text-muted-foreground"><span>© {new Date().getFullYear()} Rohan Yadav</span><a href="#top">Back to top ↑</a></footer>
           </>
         )}
       </main>

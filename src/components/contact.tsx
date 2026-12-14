@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { ArrowUpRight, Code2, FileText, Mail } from "lucide-react";
 
-const contactLinks = [
+export const contactLinks = [
   { label: "Email", href: "mailto:yrohan740@gmail.com", icon: "mail" },
   { label: "GitHub", href: "https://github.com/rohannY", icon: "github" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/rohanny/", icon: "linkedin" },
@@ -68,6 +69,16 @@ export function Contact() {
 }
 
 export function LetsTalk() {
+  const [copyLabel, setCopyLabel] = useState("Copy email");
+  async function copyEmail() {
+    const address = contactLinks[0].href.slice("mailto:".length);
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopyLabel("Email copied");
+    } catch {
+      setCopyLabel(address);
+    }
+  }
   return (
     <section id="lets-talk" aria-labelledby="lets-talk-heading" className="scroll-mt-16 mt-8">
       <div className="flex flex-col items-center gap-3 border border-dashed border-border px-4 py-5 text-center">
@@ -84,6 +95,9 @@ export function LetsTalk() {
           Send an email
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </a>
+        <button type="button" onClick={copyEmail} aria-live="polite" className="cursor-pointer py-2 text-sm text-muted-foreground hover:text-foreground">
+          {copyLabel}
+        </button>
       </div>
     </section>
   );

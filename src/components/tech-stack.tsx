@@ -32,7 +32,7 @@ export function TechStack() {
       <ul className="m-0 flex flex-wrap gap-2 p-0">
         {technologies.map((technology) => (
           <li key={technology.name} className="list-none">
-            <span className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-muted px-2 py-1 font-sans text-xs text-muted-foreground ring-1 ring-border/80 transition-colors duration-200 hover:bg-foreground/[0.04] hover:text-foreground">
+            <span className="inline-flex items-center gap-2 rounded-md bg-muted px-2 py-1 font-sans text-xs text-muted-foreground ring-1 ring-border/80 transition-colors duration-200 hover:bg-foreground/[0.04] hover:text-foreground">
               <img
                 src={`/tech-icons/${technology.icon}.svg`}
                 alt=""

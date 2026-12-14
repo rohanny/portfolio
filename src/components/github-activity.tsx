@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import snapshot from "@/data/github-contributions.json";
 
 type Contribution = { date: string; count: number; level: number };
@@ -20,10 +20,38 @@ function utcDate(date: Date) {
 }
 
 export function GithubActivity() {
-  const contributions = snapshotDays;
+  const [contributions, setContributions] = useState(snapshotDays);
+  const through = contributions.at(-1)!.date;
+
+  const throughLabel = new Date(through).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const response = await fetch("https://github-contributions-api.jogruber.de/v4/rohanny?y=last", {
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const days: Contribution[] = (await response.json()).contributions;
+        if (Array.isArray(days) && days.length >= 365 &&
+            days.every(day => /^\d{4}-\d{2}-\d{2}$/.test(day.date) &&
+              Number.isInteger(day.count) && day.count >= 0 && LEVELS.includes(day.level)) &&
+            days.at(-1)!.date >= snapshotDays.at(-1)!.date) {
+          setContributions(days);
+        }
+      } catch {
+        // The bundled calendar remains available offline.
+      }
+    }
+    void refresh();
+    return () => controller.abort();
+  }, []);
 
   const { weeks, monthLabels, total } = useMemo(() => {
-    const now = new Date();
+    const now = new Date(through);
     const today = utcDate(now);
     const firstVisibleDay = today - 364 * DAY_MS;
     const firstDate = new Date(firstVisibleDay);
@@ -53,7 +81,7 @@ export function GithubActivity() {
     }
 
     const labels = Array.from({ length: 12 }, (_, index) => {
-      const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12 + index, 1));
+      const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + index, 1));
       const column = Math.max(0, Math.floor((utcDate(month) - gridStart) / (7 * DAY_MS)));
       return { label: MONTHS[month.getUTCMonth()], column };
     });
@@ -63,7 +91,7 @@ export function GithubActivity() {
       monthLabels: labels,
       total: snapshotTotal,
     };
-  }, [contributions]);
+  }, [contributions, through]);
 
   return (
     <section id="github" aria-labelledby="github-activity-heading" className="scroll-mt-16 mt-10">
@@ -72,7 +100,7 @@ export function GithubActivity() {
           id="github-activity-heading"
           className="m-0 shrink-0 font-logo text-sm font-medium tracking-wide text-muted-foreground"
         >
-          02 · GitHub Activity
+          03 · GitHub activity
         </h2>
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
@@ -83,7 +111,7 @@ export function GithubActivity() {
           className="grid w-full grid-cols-[repeat(53,minmax(0,1fr))] gap-x-[2px] pb-2 font-mono text-[9px] text-muted-foreground sm:text-[10px]"
         >
           {monthLabels.map(({ label, column }, index) => (
-            <span key={`${label}-${index}`} style={{ gridColumnStart: column + 1 }}>
+            <span key={`${label}-${index}`} className={index % 2 ? "hidden sm:block" : undefined} style={{ gridColumnStart: column + 1 }}>
               {label}
             </span>
           ))}
@@ -91,11 +119,11 @@ export function GithubActivity() {
 
         <div
           role="img"
-          aria-label={`${total} contributions in the last year`}
+          aria-label={`${total} contributions in the year through ${throughLabel}`}
           className="grid w-full grid-cols-[repeat(53,minmax(0,1fr))] gap-x-[2px]"
         >
           {weeks.map((week, weekIndex) => (
-            <div key={weekIndex} className="grid min-w-0 grid-rows-7 gap-y-[2px]">
+            <div key={weekIndex} style={{ animationDelay: weekIndex * 11 + "ms" }} className="grid min-w-0 grid-rows-7 gap-y-[2px]">
               {week.map((day) => (
                 <span
                   key={day.date}
@@ -114,7 +142,7 @@ export function GithubActivity() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="m-0 font-sans text-xs text-muted-foreground">
-            <strong className="font-medium text-foreground">{total}</strong> contributions in the last year
+            <strong className="font-medium text-foreground">{total}</strong> contributions in the year through {throughLabel}
           </p>
           <div aria-label="Contribution intensity: Less to More" className="flex items-center gap-1 font-logo text-[9px] text-muted-foreground sm:text-[10px]">
             <span className="mr-1">Less</span>

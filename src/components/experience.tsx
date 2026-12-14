@@ -49,6 +49,9 @@ export function Experience({ onSelect }: { onSelect: (origin: { x: number; y: nu
           aria-hidden="true"
           className="pointer-events-none relative z-10 size-4 shrink-0 text-muted-foreground transition-[transform,color] group-hover/experience:translate-x-[3px] group-hover/experience:-translate-y-[3px] group-hover/experience:text-foreground"
         />
+        <p className="pointer-events-none col-span-full basis-full text-sm leading-6 text-muted-foreground">
+          Built data pipelines for 10+ customer deployments and cut dashboard query latency from 3.8 seconds to under 260 ms at the 95th percentile.
+        </p>
       </article>
     </section>
   );

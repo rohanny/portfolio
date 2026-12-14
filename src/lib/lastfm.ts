@@ -1,3 +1,5 @@
+export const hasLastFm = Boolean(import.meta.env.VITE_LASTFM_USERNAME && import.meta.env.VITE_LASTFM_API_KEY);
+
 export interface LastFmTrack {
   name: string;
   artist: string;

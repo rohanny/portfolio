@@ -1,13 +1,14 @@
+import { hasLastFm } from "@/lib/lastfm";
 import { useEffect, useRef, useState } from "react";
 
 const sections = [
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
-  { id: "github", label: "GitHub activity" },
   { id: "projects", label: "Projects" },
+  { id: "github", label: "GitHub activity" },
   { id: "tech-stack", label: "Tech stack" },
   { id: "contact", label: "Contact" },
-  { id: "off-the-clock", label: "Off the clock" },
+  ...(hasLastFm ? [{ id: "off-the-clock", label: "Off the clock" }] : []),
 ];
 
 export function SectionRail() {
